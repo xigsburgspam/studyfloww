@@ -1,0 +1,54 @@
+{
+  "entities": {
+    "Chapter": {
+      "title": "Chapter",
+      "description": "A study chapter.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "durationMinutes": { "type": "number" },
+        "videoUrl": { "type": "string" },
+        "status": { "type": "string", "enum": ["upcoming", "current", "completed"] },
+        "order": { "type": "number" }
+      },
+      "required": ["title", "durationMinutes", "status", "order"]
+    },
+    "Session": {
+      "title": "Session",
+      "description": "The active study session.",
+      "type": "object",
+      "properties": {
+        "chapterId": { "type": "string" },
+        "isRunning": { "type": "boolean" },
+        "endTime": { "type": "number" },
+        "pausedRemainingTime": { "type": "number" }
+      },
+      "required": ["isRunning"]
+    },
+    "Stats": {
+      "title": "Stats",
+      "description": "Study statistics.",
+      "type": "object",
+      "properties": {
+        "streak": { "type": "number" },
+        "lastStudyDate": { "type": "string" },
+        "completedToday": { "type": "number" }
+      },
+      "required": ["streak", "completedToday"]
+    }
+  },
+  "firestore": {
+    "chapters/{chapterId}": {
+      "schema": { "$ref": "#/entities/Chapter" },
+      "description": "List of chapters."
+    },
+    "state/session": {
+      "schema": { "$ref": "#/entities/Session" },
+      "description": "The active study session."
+    },
+    "state/stats": {
+      "schema": { "$ref": "#/entities/Stats" },
+      "description": "Study statistics."
+    }
+  }
+}

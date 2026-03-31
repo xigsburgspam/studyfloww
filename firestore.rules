@@ -1,0 +1,87 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: chapters
+    // Document ID: [auto-generated]
+    // Fields:
+    //   - title: string (required)
+    //   - durationMinutes: number (required)
+    //   - videoUrl: string (optional)
+    //   - status: string (required, enum: upcoming, current, completed)
+    //   - order: number (required)
+    //
+    // Collection: state
+    // Document ID: session
+    // Fields:
+    //   - chapterId: string (optional)
+    //   - isRunning: boolean (required)
+    //   - endTime: number (optional)
+    //   - pausedRemainingTime: number (optional)
+    //
+    // Collection: state
+    // Document ID: stats
+    // Fields:
+    //   - streak: number (required)
+    //   - lastStudyDate: string (optional)
+    //   - completedToday: number (required)
+    //
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidChapter(data) {
+      return hasOnlyAllowedFields(['id', 'title', 'durationMinutes', 'videoUrl', 'status', 'order']) &&
+             (!('id' in data) || data.id is string) &&
+             data.title is string && data.title.size() > 0 && data.title.size() < 200 &&
+             (data.durationMinutes is number || data.durationMinutes is string) &&
+             (!('videoUrl' in data) || (data.videoUrl is string && data.videoUrl.size() < 1000)) &&
+             data.status in ['upcoming', 'current', 'completed'] &&
+             (data.order is number || data.order is string);
+    }
+
+    function isValidSession(data) {
+      return hasOnlyAllowedFields(['chapterId', 'isRunning', 'endTime', 'pausedRemainingTime']) &&
+             (!('chapterId' in data) || data.chapterId == null || (data.chapterId is string && data.chapterId.size() < 100)) &&
+             data.isRunning is bool &&
+             (!('endTime' in data) || data.endTime == null || data.endTime is number) &&
+             (!('pausedRemainingTime' in data) || data.pausedRemainingTime == null || data.pausedRemainingTime is number);
+    }
+
+    function isValidStats(data) {
+      return hasOnlyAllowedFields(['streak', 'lastStudyDate', 'completedToday']) &&
+             data.streak is number && data.streak >= 0 &&
+             (!('lastStudyDate' in data) || data.lastStudyDate == null || (data.lastStudyDate is string && data.lastStudyDate.size() < 50)) &&
+             data.completedToday is number && data.completedToday >= 0;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /chapters/{chapterId} {
+      // Public read/write since we removed Firebase Auth
+      allow read: if true;
+      allow create: if isValidChapter(request.resource.data);
+      allow delete: if true;
+      allow update: if isValidChapter(request.resource.data);
+    }
+
+    match /state/session {
+      allow read: if true;
+      allow write: if isValidSession(request.resource.data);
+    }
+
+    match /state/stats {
+      allow read: if true;
+      allow write: if isValidStats(request.resource.data);
+    }
+  }
+}
